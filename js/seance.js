@@ -25,7 +25,7 @@ export function demarrer(state, templateId, now = new Date()) {
   return {
     id: 'w' + now.getTime(), templateId: t?.id ?? null, nom: t?.nom ?? 'Séance libre',
     debut: now.toISOString(), fin: null, repos: null,
-    entrees: t ? t.items.map(it => entree(state, it.exerciseId, it.series, it.supersetGroupe, it.transition)) : [],
+    entrees: t ? t.items.filter(it => exDe(state, it.exerciseId)).map(it => entree(state, it.exerciseId, it.series, it.supersetGroupe, it.transition)) : [],
   };
 }
 
@@ -39,9 +39,9 @@ export function precedent(state, exerciseId, index) {
 
 export function lireNombre(str) {
   const t = String(str ?? '').trim().replace(',', '.');
-  if (!t) return null;
+  if (!/^\d+(\.\d+)?$/.test(t)) return null; // chiffres seulement : ni « 0x10 », ni « 1e9 »
   const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  return Number.isFinite(n) && n <= 1000 ? n : null;
 }
 
 // Copie la séance et applique fn à la série visée.
@@ -56,7 +56,8 @@ export const basculerDegressive = (w, ei, si) => surSerie(w, ei, si, ({ degressi
 export const modifierDegressive = (w, ei, si, champ, valeur) => surSerie(w, ei, si, s => ({ ...s, degressive: { ...s.degressive, [champ]: valeur } }));
 
 export function cocher(w, ei, si, state, now = new Date()) {
-  const s = w.entrees[ei].series[si];
+  const s = w.entrees[ei]?.series[si];
+  if (!s) return w; // repère hors limites (série supprimée entre-temps)
   if (s.faite) return surSerie(w, ei, si, x => ({ ...x, faite: false }));
   if (!valide(s, state, w.entrees[ei])) return w;
   const suivant = surSerie(w, ei, si, x => ({ ...x, faite: true }));
@@ -68,7 +69,8 @@ export function cocher(w, ei, si, state, now = new Date()) {
 // Superset : un tour = la série si de chaque exercice du groupe (eis). Une coche valide tout le tour,
 // puis lance le plus long repos du groupe. Rien n'est coché si une ligne du tour est incomplète.
 export function cocherTour(w, eis, si, state, now = new Date()) {
-  const lignes = eis.filter(ei => w.entrees[ei].series[si]);
+  const lignes = eis.filter(ei => w.entrees[ei]?.series[si]);
+  if (!lignes.length) return w;
   if (lignes.every(ei => w.entrees[ei].series[si].faite)) return lignes.reduce((x, ei) => surSerie(x, ei, si, s => ({ ...s, faite: false })), w);
   if (!lignes.every(ei => w.entrees[ei].series[si].faite || valide(w.entrees[ei].series[si], state, w.entrees[ei]))) return w;
   const suivant = lignes.reduce((x, ei) => surSerie(x, ei, si, s => ({ ...s, faite: true })), w);
@@ -151,7 +153,9 @@ export function modifierSeanceHistorique(w, valeurs) {
 }
 
 export function supprimerExerciceSeance(w, ei) {
-  return { ...w, entrees: w.entrees.filter((_, i) => i !== ei) };
+  const r = w.repos; // le repos suit son exercice : supprimé avec lui, ou décalé d'un cran
+  const repos = !r || r.ei == null || r.ei < ei ? r : r.ei === ei ? { ...r, ei: null, si: null } : { ...r, ei: r.ei - 1 };
+  return { ...w, repos, entrees: w.entrees.filter((_, i) => i !== ei) };
 }
 
 export function deplacerExercice(w, ei, delta) {

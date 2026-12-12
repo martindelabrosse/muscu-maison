@@ -1,5 +1,5 @@
 // Hors ligne : tout le code de l'app est pré-caché ; les polices Google sont mises en cache au premier chargement.
-const VERSION = 'muscu-maison-v7';
+const VERSION = 'muscu-maison-v9';
 const FICHIERS = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png',
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(cles => Promise.all(cles.filter(k => k !== VERSION).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(cles => Promise.all(cles.filter(k => k.startsWith('muscu-maison-') && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -43,7 +43,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const police = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== location.origin && !police) return;
-  e.respondWith(caches.match(req, { ignoreSearch: !police }).then(enCache => enCache || fetch(req).then(rep => {
+  e.respondWith(caches.open(VERSION).then(c => c.match(req, { ignoreSearch: !police })).then(enCache => enCache || fetch(req).then(rep => {
     if (rep.ok || rep.type === 'opaque') {
       const copie = rep.clone();
       caches.open(VERSION).then(c => c.put(req, copie));

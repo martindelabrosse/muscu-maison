@@ -117,8 +117,8 @@ const integre = /FBAN|FBAV|Instagram|Snapchat|Line\/|TikTok|musical_ly|WhatsApp|
 const chromeIos = /CriOS/.test(ua), safariIos = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) && !integre;
 const chromeAndroid = android && /Chrome\//.test(ua) && !/wv\)|SamsungBrowser|OPR|EdgA|Firefox|YaBrowser/.test(ua) && !integre;
 
-const lire = k => { try { return JSON.parse(localStorage.getItem('muscu:installer')) ?? {}; } catch { return {}; } };
-const ecrire = v => { try { localStorage.setItem('muscu:installer', JSON.stringify(v)); } catch { /* navigation privée */ } };
+const lire = k => { try { return JSON.parse(localStorage.getItem('muscu-maison:installer')) ?? {}; } catch { return {}; } };
+const ecrire = v => { try { localStorage.setItem('muscu-maison:installer', JSON.stringify(v)); } catch { /* navigation privée */ } };
 let memo = lire(), os = memo.os ?? (android ? 'android' : 'ios'), avecSafari = memo.safari ?? false, faites = new Set(memo.faites ?? []), ouverte = null;
 let invite = null; // Android : invite d'installation native de Chrome
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; dessiner(); });

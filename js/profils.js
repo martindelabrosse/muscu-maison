@@ -34,10 +34,11 @@ export const MATERIELS = {
 // Deux haltères (charge par main) : 2 + 8 = 10 kg chacun ; un seul haltère avec tous les disques : 2 + 16 = 18 kg.
 export const MAISON = { poidsCorps: 70, halteresMax: 10, halteresMaxUn: 18, elastiqueMax: 25 }; // élastique : 25 kg
 export function appliquerReglagesMaison(settings = {}) {
-  MAISON.poidsCorps = settings.poidsCorps > 0 ? settings.poidsCorps : 70;
-  MAISON.halteresMax = settings.halteresMax > 0 ? settings.halteresMax : 10;
-  MAISON.halteresMaxUn = settings.halteresMaxUn > 0 ? settings.halteresMaxUn : 18;
-  MAISON.elastiqueMax = settings.elastiqueMax > 0 ? settings.elastiqueMax : 25;
+  const ok = (v, d) => Number.isFinite(v) && v > 0 ? v : d; // nombre fini et positif, sinon valeur par défaut
+  MAISON.poidsCorps = ok(settings.poidsCorps, 70);
+  MAISON.halteresMax = ok(settings.halteresMax, 10);
+  MAISON.halteresMaxUn = ok(settings.halteresMaxUn, 18);
+  MAISON.elastiqueMax = ok(settings.elastiqueMax, 25);
 }
 
 // Réglages par défaut d'un exercice pour un profil donné.

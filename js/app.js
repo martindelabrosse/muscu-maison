@@ -34,7 +34,9 @@ function enregistrer() {
 const vue = document.getElementById('vue');
 const route = () => {
   const [nom = 'programmes', id] = location.hash.replace(/^#\/?/, '').split('/');
-  return { nom: VUES[nom] ? nom : 'programmes', params: { id: id && decodeURIComponent(id) } };
+  let ident = id;
+  try { ident = id && decodeURIComponent(id); } catch { /* adresse mal formée : on garde l'id tel quel */ }
+  return { nom: Object.hasOwn(VUES, nom) ? nom : 'programmes', params: { id: ident } };
 };
 
 export const ctx = {

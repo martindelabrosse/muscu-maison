@@ -9,7 +9,7 @@ import { SOURCES } from '../seed.js';
 import { courbe, barres } from '../graph.js';
 import { esc, icon, fmtKg, fmtNum, fmtDate, ouvrirFeuille, fermerFeuille, confirmer, toast, champErreur, champDuree, lireDuree, valeurDuree } from '../ui.js';
 
-export const liensSources = ids => ids.length ? `<div class="sources">Sources : ${ids.map(s =>
+export const liensSources = ids => ids.length ? `<div class="sources">Sources : ${ids.filter(s => SOURCES[s]).map(s =>
   `<a href="${esc(SOURCES[s].url)}" target="_blank" rel="noopener" title="${esc(SOURCES[s].titre)}">${s}</a>`).join(', ')}</div>` : '';
 
 // Explication des prédictions, partagée avec l'onglet Analyse.

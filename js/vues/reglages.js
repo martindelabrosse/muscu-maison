@@ -23,7 +23,7 @@ export function render(el, ctx) {
       <div style="display:flex;align-items:center;gap:8px;margin-top:16px">
         <label for="duree-max" style="flex:1;font-size:14px;margin:0">Durée max d’une séance (min)<span class="faint" style="display:block;font-size:12px">Utilisée par « Analyser mes séances ». 80 par défaut.</span></label>
         <input id="duree-max" class="form-control" style="width:72px;height:36px;text-align:center" inputmode="numeric" data-duree-max
-          value="${settings.dureeMax ?? ''}" placeholder="80"></div>
+          value="${esc(settings.dureeMax ?? '')}" placeholder="80"></div>
     </section>
 
     <h2 class="groupe-titre">Matériel de la maison</h2>
@@ -31,19 +31,19 @@ export function render(el, ctx) {
       <div style="display:flex;align-items:center;gap:8px">
         <label for="poids-corps" style="flex:1;font-size:14px;margin:0">Ton poids de corps (kg)<span class="faint" style="display:block;font-size:12px">Sert aux analyses des pompes, tractions… 70 par défaut.</span></label>
         <input id="poids-corps" class="form-control" style="width:72px;height:36px;text-align:center" inputmode="decimal" data-poids-corps
-          value="${settings.poidsCorps ?? ''}" placeholder="70"></div>
+          value="${esc(settings.poidsCorps ?? '')}" placeholder="70"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:16px">
         <label for="halteres-max" style="flex:1;font-size:14px;margin:0">Charge max par main, avec deux haltères (kg)<span class="faint" style="display:block;font-size:12px">2 barres de 2 kg + 16 kg de disques partagés = 10 kg chacune. Au maximum, l’appli te fait monter en reps puis propose une variante plus dure.</span></label>
         <input id="halteres-max" class="form-control" style="width:72px;height:36px;text-align:center" inputmode="decimal" data-halteres-max
-          value="${settings.halteresMax ?? ''}" placeholder="10"></div>
+          value="${esc(settings.halteresMax ?? '')}" placeholder="10"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:16px">
         <label for="halteres-max-un" style="flex:1;font-size:14px;margin:0">Charge max d’un seul haltère (kg)<span class="faint" style="display:block;font-size:12px">Goblet squat, extension triceps, rowing… : une barre avec tous les disques = 18 kg.</span></label>
         <input id="halteres-max-un" class="form-control" style="width:72px;height:36px;text-align:center" inputmode="decimal" data-halteres-max-un
-          value="${settings.halteresMaxUn ?? ''}" placeholder="18"></div>
+          value="${esc(settings.halteresMaxUn ?? '')}" placeholder="18"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:16px">
         <label for="elastique-max" style="flex:1;font-size:14px;margin:0">Résistance max de l’élastique (kg)<span class="faint" style="display:block;font-size:12px">Au maximum, l’appli te fait monter en reps.</span></label>
         <input id="elastique-max" class="form-control" style="width:72px;height:36px;text-align:center" inputmode="decimal" data-elastique-max
-          value="${settings.elastiqueMax ?? ''}" placeholder="25"></div>
+          value="${esc(settings.elastiqueMax ?? '')}" placeholder="25"></div>
     </section>
 
     <h2 class="groupe-titre">Mes données</h2>
