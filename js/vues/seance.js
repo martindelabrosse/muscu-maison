@@ -420,7 +420,13 @@ function choisirExercice(ctx) {
   } });
 }
 
+let enFin = false; // un seul « Terminer » à la fois (double toucher)
 async function finir(ctx) {
+  if (enFin) return;
+  enFin = true;
+  try { await finirSeance(ctx); } finally { enFin = false; }
+}
+async function finirSeance(ctx) {
   const w = ctx.state.enCours;
   if (w.entrees.some(e => e.series.some(s => !s.faite))) {
     const c = await choisir('Certaines séries ne sont pas cochées. Une série vide n’est jamais enregistrée.', { titre: 'Terminer la séance ?', choix: [

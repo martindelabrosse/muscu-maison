@@ -67,7 +67,7 @@ export function render(el, ctx) {
     </section>
     <p class="faint" style="text-align:center" data-version></p>`;
   // La version est le nom du cache du service worker (VERSION dans sw.js).
-  window.caches?.keys().then(k => { const v = k.find(x => x.startsWith('muscu-')); const p = el.querySelector('[data-version]'); if (v && p) p.textContent = `Version ${v.replace('muscu-', '')}`; }).catch(() => {});
+  window.caches?.keys().then(k => { const v = k.find(x => x.startsWith('muscu-maison-')); const p = el.querySelector('[data-version]'); if (v && p) p.textContent = `Version ${v.replace('muscu-maison-', '')}`; }).catch(() => {});
 
   // Même gestionnaire pour l'écran et ses feuilles (ajoutées à <body>, hors de el).
   const clic = e => {
@@ -121,6 +121,7 @@ function appliquer(t) {
 
 // Aussi appelée par le bandeau de rappel (app.js).
 export async function sauvegarder(ctx) {
+  if (ctx.demo) return toast('Mode démo : quitte la démo avant d’exporter, pour ne pas sauvegarder des données fictives.', 'error');
   if (!await telecharger(`muscu-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, exporterJSON(ctx.state))) return;
   ctx.maj(s => ({ ...s, settings: { ...s.settings, derniereSauvegarde: new Date().toISOString(), rappelReporte: null } }));
   toast('Sauvegarde exportée. Garde le fichier dans Fichiers ou iCloud Drive.');

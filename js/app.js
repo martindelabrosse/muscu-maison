@@ -53,7 +53,7 @@ export const ctx = {
   },
   remplacerEtat(s) { state = s; lectureEchouee = false; reel = null; enregistrer(); appliquerTheme(); afficher(); },
   get demo() { return !!reel; },
-  lancerDemo() { reel = state; const demo = genererDemo(); state = { ...demo, settings: { ...state.settings, semaine: demo.settings.semaine } }; /* réglages de l'utilisateur, semaine de la démo */ ctx.aller('#/programmes'); toast('Mode démo : 12 semaines de séances fictives.', 'info'); },
+  lancerDemo() { if (reel) return; reel = state; const demo = genererDemo(); state = { ...demo, settings: { ...state.settings, semaine: demo.settings.semaine } }; /* réglages de l'utilisateur, semaine de la démo */ ctx.aller('#/programmes'); toast('Mode démo : 12 semaines de séances fictives.', 'info'); },
   quitterDemo() { state = reel; reel = null; ctx.aller('#/programmes'); majMinuteur(); toast('Démo quittée : tes données sont revenues.'); },
   aller(hash) { if (location.hash === hash) afficher(); else location.hash = hash; },
   // Ouvre la séance comme un tiroir qui monte par-dessus la page, puis l'affiche dessous et le tiroir s'efface.
@@ -115,7 +115,11 @@ function afficher() {
   vue.style.animation = meme ? 'none' : '';
   vue.toggleAttribute('data-meme', meme); // même écran réaffiché : pas d'animation d'entrée des cartes
   appliquerReglagesMaison(state.settings); // poids de corps et haltère max, lus par le moteur
-  VUES[nom].render(vue, ctx, params);
+  try { VUES[nom].render(vue, ctx, params); }
+  catch (err) { // un écran qui plante ne bloque pas l'appli : on propose les réglages (import d'une sauvegarde)
+    console.error(err);
+    vue.innerHTML = '<div class="page-header"><h1 class="page-title">Oups</h1></div><div class="alert alert-danger">Cet écran a rencontré un problème. Tes données ne sont pas effacées. Tu peux importer une sauvegarde depuis les réglages.</div><a class="btn btn-secondary" href="#/reglages">Aller aux réglages</a>';
+  }
   if (reel) vue.insertAdjacentHTML('afterbegin', `<div class="bandeau-demo" role="status"><span><b>Mode démo</b> · données fictives, rien n’est enregistré.</span>
     <button class="btn btn-secondary btn-sm" data-quitter-demo>Quitter</button></div>`);
   else if (nom !== 'seance' && rappelSauvegarde(state)) vue.insertAdjacentHTML('afterbegin', `<div class="bandeau-demo" role="status">
@@ -195,6 +199,8 @@ barre.addEventListener('click', e => {
 setInterval(majMinuteur, 250);
 document.addEventListener('visibilitychange', majMinuteur);
 // Demande d'alarme ratée : réessayée au retour du réseau et au retour dans l'app.
+// Deux onglets ouverts : le dernier qui enregistre écraserait l'autre, on prévient.
+window.addEventListener('storage', e => { if (e.key === CLE) toast('Tes données ont changé dans un autre onglet. Recharge la page pour ne rien écraser.', 'error'); });
 window.addEventListener('online', () => synchroniser(state, { demo: !!reel }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchroniser(state, { demo: !!reel }); });
 // Montre Garmin : séries validées au poignet récupérées au retour dans l'app, puis toutes les 5 s tant qu'elle est à l'écran.

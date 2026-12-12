@@ -32,11 +32,25 @@ const num = (v, d = null) => v !== null && v !== '' && v !== undefined && Number
 const txt = v => String(v ?? '');
 const borne = (v, min, max, d) => { const n = num(v); return n === null ? d : Math.min(max, Math.max(min, n)); };
 const a = (o, k) => Object.hasOwn(o, k); // pas d'héritage : « constructor » ou « toString » ne sont pas des types
+const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const objs = (v, max) => (Array.isArray(v) ? v : []).filter(isObj).slice(0, max); // seulement des objets, en nombre limité
+const date = v => typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : undefined;
 export function assainir(s) {
-  const serie = x => ({ ...x, kg: num(x?.kg), reps: num(x?.reps), rir: num(x?.rir), faite: !!x?.faite, echauffement: !!x?.echauffement,
-    degressive: x?.degressive ? { reps: num(x.degressive.reps), kgFin: num(x.degressive.kgFin) } : undefined, montre: undefined });
-  const entree = e => ({ ...e, exerciseId: txt(e.exerciseId), nomExercice: txt(e.nomExercice), note: txt(e.note), supersetGroupe: e.supersetGroupe == null ? null : txt(e.supersetGroupe),
-    series: (Array.isArray(e.series) ? e.series : []).map(serie) });
+  const serie = x => ({ ...x, kg: borne(x.kg, 0, 2000, null), reps: borne(x.reps, 0, 1000, null), rir: borne(x.rir, 0, 20, null),
+    faite: !!x.faite, echauffement: !!x.echauffement, eff: undefined, montre: undefined,
+    degressive: isObj(x.degressive) ? { reps: borne(x.degressive.reps, 0, 1000, null), kgFin: borne(x.degressive.kgFin, 0, 2000, null) } : undefined });
+  const entree = e => ({ ...e, exerciseId: txt(e.exerciseId), nomExercice: txt(e.nomExercice), note: txt(e.note),
+    supersetGroupe: e.supersetGroupe == null ? null : txt(e.supersetGroupe), transition: e.transition == null ? undefined : borne(e.transition, 0, 3600, 0),
+    series: objs(e.series, 100).map(serie) });
+  const repos = r => {
+    if (!isObj(r)) return null;
+    const fin = borne(r.fin, 0, 8.64e15, null), pause = borne(r.pause, 0, 3.6e6, null);
+    return fin === null && pause === null ? null : { fin: fin ?? 0, duree: borne(r.duree, 0, 3600, 0), pause,
+      ei: Number.isInteger(r.ei) ? r.ei : null, si: Number.isInteger(r.si) ? r.si : null };
+  };
+  const seance = (w, ids) => ({ ...w, id: txt(w.id), nom: txt(w.nom), debut: date(w.debut) ?? new Date(0).toISOString(),
+    fin: w.fin == null ? null : date(w.fin) ?? null, templateId: w.templateId == null ? null : txt(w.templateId), repos: repos(w.repos), montre: undefined,
+    entrees: objs(w.entrees, 100).map(entree).filter(e => !ids || ids.has(e.exerciseId)) });
   const exercice = e => ({ ...e, id: txt(e.id), nom: txt(e.nom), note: txt(e.note), suivante: txt(e.suivante), rirCible: txt(e.rirCible),
     type: typeof e.type === 'string' && a(PROFILS, e.type) ? e.type : 'iso', materiel: typeof e.materiel === 'string' && a(MATERIELS, e.materiel) ? e.materiel : 'halteres',
     musclePrincipal: MUSCLES.includes(e.musclePrincipal) ? e.musclePrincipal : 'pectoraux',
@@ -44,20 +58,23 @@ export function assainir(s) {
     sources: (Array.isArray(e.sources) ? e.sources : []).map(txt).filter(k => a(SOURCES, k)), parMain: !!e.parMain, archive: !!e.archive,
     repMin: borne(e.repMin, 1, 200, 8), repMax: borne(e.repMax, 1, 200, 12), series: borne(e.series, 1, 20, 3), reposSec: borne(e.reposSec, 0, 3600, 90),
     pasMateriel: borne(e.pasMateriel, 0.1, 100, 2), increment: num(e.increment) > 0 ? num(e.increment) : null, corps: borne(e.corps, 0, 1, 0) });
-  const programme = t => ({ ...t, id: txt(t.id), nom: txt(t.nom), items: (Array.isArray(t.items) ? t.items : []).map(i => ({ ...i, exerciseId: txt(i.exerciseId),
-    series: borne(i.series, 1, 20, 3), supersetGroupe: i.supersetGroupe == null ? null : txt(i.supersetGroupe), ...(i.transition != null ? { transition: num(i.transition, 0) } : {}) })) });
-  const seance = w => ({ ...w, id: txt(w.id), nom: txt(w.nom), debut: txt(w.debut), fin: w.fin == null ? null : txt(w.fin), montre: undefined,
-    entrees: (Array.isArray(w.entrees) ? w.entrees : []).map(entree) });
-  // Réglages : chiffres bornés, listes filtrées (ils sont écrits dans les champs de l'écran Réglages).
-  const st = s.settings && typeof s.settings === 'object' && !Array.isArray(s.settings) ? s.settings : {};
-  const settings = { ...st, theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : undefined,
+  const exercises = objs(s.exercises, 2000).map(exercice), ids = new Set(exercises.map(e => e.id));
+  const programme = t => ({ ...t, id: txt(t.id), nom: txt(t.nom), items: objs(t.items, 100).map(i => ({ ...i, exerciseId: txt(i.exerciseId),
+    series: borne(i.series, 1, 20, 3), supersetGroupe: i.supersetGroupe == null ? null : txt(i.supersetGroupe),
+    transition: i.transition == null ? undefined : borne(i.transition, 0, 3600, 0) })).filter(i => ids.has(i.exerciseId)) });
+  // Réglages : chiffres bornés, listes filtrées, semaine type contrôlée (ils sont écrits dans l'écran Réglages et lus par le calendrier).
+  const st = isObj(s.settings) ? s.settings : {};
+  const semaine = isObj(st.semaine) ? { ...st.semaine,
+    periodes: objs(st.semaine.periodes, 50).map(p => ({ ...p, ordre: (Array.isArray(p.ordre) ? p.ordre : []).slice(0, 50).map(txt), depuis: date(p.depuis) })).filter(p => p.depuis),
+    courts: isObj(st.semaine.courts) ? Object.fromEntries(Object.entries(st.semaine.courts).slice(0, 100).map(([k, v]) => [k, txt(v)])) : {} } : undefined;
+  const settings = { ...st, semaine, theme: ['auto', 'light', 'dark'].includes(st.theme) ? st.theme : undefined,
     musclesPrioritaires: (Array.isArray(st.musclesPrioritaires) ? st.musclesPrioritaires : []).filter(m => MUSCLES.includes(m)),
     dureeMax: borne(st.dureeMax, 30, 180, null), poidsCorps: borne(st.poidsCorps, 20, 300, null),
     halteresMax: borne(st.halteresMax, 1, 200, null), halteresMaxUn: borne(st.halteresMaxUn, 1, 200, null), elastiqueMax: borne(st.elastiqueMax, 1, 200, null),
-    derniereSauvegarde: typeof st.derniereSauvegarde === 'string' ? st.derniereSauvegarde : undefined,
-    rappelReporte: typeof st.rappelReporte === 'string' ? st.rappelReporte : undefined };
-  return { ...s, settings, exercises: s.exercises.map(exercice), templates: s.templates.map(programme), workouts: s.workouts.map(seance),
-    enCours: s.enCours ? seance(s.enCours) : null };
+    derniereSauvegarde: date(st.derniereSauvegarde), rappelReporte: date(st.rappelReporte) };
+  return { ...s, settings, exercises, templates: objs(s.templates, 200).map(programme), workouts: objs(s.workouts, 20000).map(w => seance(w)),
+    sautees: objs(s.sautees, 1000).map(x => ({ id: txt(x.id), templateId: txt(x.templateId), date: date(x.date) })).filter(x => x.date),
+    enCours: isObj(s.enCours) ? seance(s.enCours, ids) : null };
 }
 
 function notesAJour(s0) {
@@ -65,7 +82,7 @@ function notesAJour(s0) {
   const vu = s.settings.catalogue ?? 1, ids = new Set(s.exercises.map(e => e.id));
   const nouveaux = EXERCICES_INITIAUX.filter(e => (e.catalogue ?? 1) > vu && !ids.has(e.id));
   return { ...s, settings: { ...s.settings, catalogue: CATALOGUE },
-    exercises: [...s.exercises.map(e => SEED[e.id] ? { ...e, ...corrections(SEED[e.id], vu), note: SEED[e.id].note, sources: SEED[e.id].sources } : e), ...structuredClone(nouveaux)] };
+    exercises: [...s.exercises.map(e => a(SEED, e.id) ? { ...e, ...corrections(SEED[e.id], vu), note: SEED[e.id].note, sources: SEED[e.id].sources } : e), ...structuredClone(nouveaux)] };
 }
 
 export function chargerEtat(storage = globalThis.localStorage) {

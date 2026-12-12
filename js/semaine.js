@@ -3,7 +3,7 @@
 // des séances, pour qu'une suppression ou un import d'historique remette tout d'aplomb (spec semaine type).
 
 // Périodes illisibles (sauvegarde modifiée à la main) ignorées : mieux vaut pas de semaine qu'un écran planté.
-const periodesDe = state => { const p = state.settings?.semaine?.periodes; return Array.isArray(p) ? p.filter(x => Array.isArray(x?.ordre) && typeof x.depuis === 'string') : []; };
+const periodesDe = state => { const p = state.settings?.semaine?.periodes; return Array.isArray(p) ? p.filter(x => Array.isArray(x?.ordre) && typeof x.depuis === 'string' && Number.isFinite(Date.parse(x.depuis))) : []; };
 const ordreFiltre = (state, ordre) => { const ids = new Set(state.templates.map(t => t.id)); return ordre.filter(id => ids.has(id)); };
 const minuit = date => { const x = new Date(date); x.setHours(0, 0, 0, 0); return x; };
 const plusJours = (date, n) => { const x = new Date(date); x.setDate(x.getDate() + n); return x; };

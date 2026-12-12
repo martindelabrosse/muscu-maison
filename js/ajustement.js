@@ -11,7 +11,7 @@ import { GROUPE } from './seance.js';
 export const EXEC = 40, MAX_EX = 5, DUREE_MAX = 80;
 export const MAX_SEANCE = 11; // S32 : au-delà de ~11 séries fractionnaires d'un muscle dans une séance, plus de gain détectable
 const JOUR = 864e5;
-const exDe = etat => Object.fromEntries(etat.exercises.map(e => [e.id, e]));
+const exDe = etat => { const o = Object.create(null); for (const e of etat.exercises) o[e.id] = e; return o; }; // sans prototype
 const iso = type => type.split('_')[0] === 'iso';
 const moitie = m => GROUPE[m] === 'jambes' ? 'bas' : 'haut';
 const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',');

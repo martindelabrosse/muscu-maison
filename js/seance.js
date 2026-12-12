@@ -163,7 +163,9 @@ export function deplacerExercice(w, ei, delta) {
   if (j < 0 || j >= w.entrees.length) return w;
   const entrees = [...w.entrees];
   [entrees[ei], entrees[j]] = [entrees[j], entrees[ei]];
-  return { ...w, entrees };
+  const r = w.repos; // le repos suit son exercice
+  const repos = r && r.ei === ei ? { ...r, ei: j } : r && r.ei === j ? { ...r, ei } : r;
+  return { ...w, repos, entrees };
 }
 
 // En pause, repos.pause garde les millisecondes restantes et fin n'est plus utilisé.

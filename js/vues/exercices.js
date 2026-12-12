@@ -25,7 +25,7 @@ export const explicationPrediction = () => `<details class="explication"><summar
   ${liensSources(['S20'])}</details>`;
 
 export function render(el, ctx, params) {
-  const ex = params.id && ctx.state.exercises.find(e => e.id === params.id);
+  const ex = params.id && ctx.state.exercises.find(e => e.id === params.id && !e.archive);
   if (ex) return fiche(el, ctx, ex);
   const liste = ctx.state.exercises.filter(e => !e.archive).sort((a, b) => a.nom.localeCompare(b.nom));
   el.innerHTML = `<div class="page-header"><h1 class="page-title">Exercices</h1>
@@ -223,10 +223,11 @@ function fiche(el, ctx, ex) {
     if (a === 'ok') {
       const v = lire(form);
       if (!v.nom) return champErreur(form.querySelector('#f-nom'), 'Donne un nom à l’exercice.');
-      if (!(v.repMin > 0 && v.repMax >= v.repMin)) return champErreur(form.querySelector('#f-max'), 'Reps max doit être supérieur ou égal à reps min.');
-      if (!(v.series >= 1)) return champErreur(form.querySelector('#f-series'), 'Au moins une série.');
+      if (!(v.repMin > 0 && v.repMax >= v.repMin && v.repMax <= 200)) return champErreur(form.querySelector('#f-max'), 'Reps max : entre reps min et 200.');
+      if (!(v.series >= 1 && v.series <= 20)) return champErreur(form.querySelector('#f-series'), 'Entre 1 et 20 séries.');
       if (v.reposSec == null) return champErreur(form.querySelector('#f-repos'), 'Indique un temps de repos.');
-      if (!(v.pasMateriel > 0)) return champErreur(form.querySelector('#f-pas'), 'Le pas du matériel doit être supérieur à 0.');
+      if (!(v.pasMateriel >= 0.1)) return champErreur(form.querySelector('#f-pas'), 'Le pas du matériel doit être d’au moins 0,1.');
+      if (!(v.increment > 0)) v.increment = null; // incrément nul = calcul automatique
       ctx.maj(s => ({ ...s, exercises: s.exercises.map(x => x.id === ex.id ? { ...x, ...v } : x) }));
       toast('Exercice enregistré.');
     }

@@ -99,8 +99,10 @@ function progres(sessions, i) {
   return total(s) > Math.max(...avant.map(total), -Infinity);
 }
 
-export function stagnation(ex, sessions) {
-  if (sessions.length < 4) return null;
+export function stagnation(ex, sessions0) {
+  if (sessions0.length < 4) return null;
+  // Les 200 dernières séances suffisent : le test de progrès compare chaque séance à toutes les précédentes (coût quadratique).
+  const sessions = sessions0.length > 200 ? sessions0.slice(-200) : sessions0;
   let dernier = 0;
   for (let i = 1; i < sessions.length; i++) if (progres(sessions, i)) dernier = i;
   const depuis = sessions.length - 1 - dernier;
@@ -140,7 +142,8 @@ function ajouterVolume(v, ex, n) {
   for (const m of ex.musclesSecondaires) v[m] += n / 2;
 }
 const zero = () => Object.fromEntries(MUSCLES.map(m => [m, 0]));
-const exDe = state => Object.fromEntries(state.exercises.map(e => [e.id, e]));
+// Table sans prototype : un id « constructor » ou « __proto__ » ne renvoie pas un objet hérité.
+const exDe = state => { const o = Object.create(null); for (const e of state.exercises) o[e.id] = e; return o; };
 
 // Comptage fractionnaire (S5) : 1 pour le muscle principal, 0,5 par muscle secondaire.
 // Avec une semaine type, chaque programme compte autant de fois qu'il y figure (0 s'il n'y est pas).
