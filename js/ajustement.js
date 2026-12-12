@@ -11,7 +11,10 @@ import { GROUPE } from './seance.js';
 export const EXEC = 40, MAX_EX = 5, DUREE_MAX = 80;
 export const MAX_SEANCE = 11; // S32 : au-delà de ~11 séries fractionnaires d'un muscle dans une séance, plus de gain détectable
 const JOUR = 864e5;
-const exDe = etat => { const o = Object.create(null); for (const e of etat.exercises) o[e.id] = e; return o; }; // sans prototype
+// Table sans prototype, mise en cache par tableau d'exercices (l'état n'est jamais modifié sur place) : évite de la reconstruire à chaque appel.
+const exCache = new WeakMap(), nomsCache = new WeakMap();
+const exDe = etat => { let o = exCache.get(etat.exercises); if (!o) { o = Object.create(null); for (const e of etat.exercises) o[e.id] = e; exCache.set(etat.exercises, o); } return o; };
+const nomsDe = exercices => { let s = nomsCache.get(exercices); if (!s) { s = new Set(exercices.map(e => norm(e.nom))); nomsCache.set(exercices, s); } return s; };
 const iso = type => type.split('_')[0] === 'iso';
 const moitie = m => GROUPE[m] === 'jambes' ? 'bas' : 'haut';
 const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -155,7 +158,7 @@ export function analyser(state, now = new Date()) {
     const sem = volumePrevu(etat), dans = new Set(tpl.items.map(i => i.exerciseId));
     const ailleurs = new Set(etat.templates.filter(t => t.id !== tpl.id).flatMap(t => t.items.map(i => i.exerciseId)));
     const ok = x => x.musclePrincipal === m && !x.musclesSecondaires.some(s => sem[s] > VOLUME_MAX);
-    const noms = new Set(etat.exercises.map(e => norm(e.nom)));
+    const noms = nomsDe(etat.exercises);
     const miens = etat.exercises.filter(e => !e.archive && !dans.has(e.id) && ok(e));
     const biblio = BIBLIOTHEQUE.filter(x => ok(x) && !noms.has(norm(x.nom)) && !dans.has(creesBiblio[x.nom]?.id));
     const tri = (a, b) => iso(b.type) - iso(a.type) || MIEUX.test(b.nom) - MIEUX.test(a.nom) || biblio.includes(a) - biblio.includes(b) || reposDe(a) - reposDe(b)

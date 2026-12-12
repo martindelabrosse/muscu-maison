@@ -62,7 +62,7 @@ export function render(el, ctx) {
 }
 
 // Pastilles du cycle : nom court (sinon vrai nom tronqué), état faite / sautée / prochaine / à venir.
-const nomCourt = (state, id, courts = state.settings.semaine?.courts ?? {}) => courts[id] || state.templates.find(t => t.id === id)?.nom || '?';
+const nomCourt = (state, id, courts = state.settings.semaine?.courts ?? {}) => (Object.hasOwn(courts, id) && courts[id]) || state.templates.find(t => t.id === id)?.nom || '?';
 const pastilles = (state, cases, prochaine, courts) => `<div class="cycle">${cases.map((x, i) =>
   `<span class="${x.etat}${i === prochaine ? ' ici' : ''}">${esc(nomCourt(state, x.templateId, courts))}${x.etat === 'faite' ? ' ✓' : ''}</span>`).join('')}</div>`;
 
@@ -115,7 +115,7 @@ function editerSemaine(ctx) {
       ${ordre.length ? `<div class="label" style="margin-top:20px">Noms courts (carte du haut)</div>
         <ul class="liste">${distincts.map(id => `<li class="liste-ligne" style="cursor:default">
           <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(state.templates.find(t => t.id === id)?.nom ?? '?')}</span>
-          <input class="form-control" style="width:96px;flex:none;text-align:center" data-court="${esc(id)}" maxlength="6" autocomplete="off" value="${esc(courts[id] ?? '')}" aria-label="Nom court"></li>`).join('')}</ul>
+          <input class="form-control" style="width:96px;flex:none;text-align:center" data-court="${esc(id)}" maxlength="6" autocomplete="off" value="${esc(Object.hasOwn(courts, id) ? courts[id] : '')}" aria-label="Nom court"></li>`).join('')}</ul>
         <div class="label" style="margin-top:20px">Aperçu</div><div data-apercu>${apercu()}</div>` : ''}`;
   };
   dessiner();
@@ -241,14 +241,16 @@ function editer(ctx, original, nouveau = false) {
   f.querySelector('.feuille-pied').addEventListener('click', async e => {
     const a = e.target.closest('[data-p]')?.dataset.p;
     if (!a) return;
+    if ((a === 'enregistrer' || a === 'dupliquer') && f.dataset.fait) return; // un double toucher créerait deux programmes de même id
     if (a === 'enregistrer') {
       const input = f.querySelector('#nom-prog');
       if (!t.nom.trim()) { champErreur(input, 'Donne un nom au programme.'); return; }
-      t.nom = t.nom.trim();
+      t.nom = t.nom.trim(); f.dataset.fait = '1';
       ctx.maj(s => ({ ...s, templates: nouveau ? [...s.templates, t] : s.templates.map(x => x.id === t.id ? t : x) }));
       fermerFeuille(f); toast(nouveau ? 'Programme créé.' : 'Programme enregistré.');
     }
     if (a === 'dupliquer') {
+      f.dataset.fait = '1';
       const copie = { ...structuredClone(original), id: 't' + Date.now(), nom: `${original.nom} (copie)` };
       ctx.maj(s => ({ ...s, templates: [...s.templates, copie] }));
       fermerFeuille(f); toast('Programme dupliqué.');

@@ -313,6 +313,7 @@ button:disabled > .tic { display: none; }
 
 /* ---------- Feuille (tiroir du bas), fenêtre, toast ---------- */
 .voile { position: fixed; inset: 0; background: var(--scrim); z-index: 1000; animation: fade .2s ease; }
+.voile.haut { z-index: 1100; }
 .feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; max-height: 92vh; display: flex; flex-direction: column; background: var(--surface);
   border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--pop); max-width: 640px; margin: 0 auto; animation: monte .22s var(--out); }
 .feuille.sort { animation: descend .16s var(--in) forwards; }
@@ -328,7 +329,7 @@ button:disabled > .tic { display: none; }
 .feuille-pied .btn { flex: 1; }
 .fermer { width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .fermer:hover { background: var(--hover); }
-.fenetre { position: fixed; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); z-index: 1001; max-width: 400px; margin: 0 auto;
+.fenetre { position: fixed; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); z-index: 1101; max-width: 400px; margin: 0 auto;
   background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--pop); padding: 20px; animation: apparait .22s var(--out); }
 .fenetre h2 { font-size: 17px; font-weight: 600; margin: 0 0 6px; color: var(--title); }
 .fenetre p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }

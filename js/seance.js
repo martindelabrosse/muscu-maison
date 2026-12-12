@@ -31,8 +31,8 @@ export function demarrer(state, templateId, now = new Date()) {
 
 // Même série de la dernière séance terminée qui contient cet exercice.
 export function precedent(state, exerciseId, index) {
-  const w = [...state.workouts].sort((a, b) => b.debut.localeCompare(a.debut))
-    .find(x => x.entrees.some(e => e.exerciseId === exerciseId));
+  let w = null; // la séance la plus récente qui contient l'exercice, en un seul passage (pas de tri de tout l'historique)
+  for (const x of state.workouts) if (x.entrees.some(e => e.exerciseId === exerciseId) && (!w || x.debut > w.debut)) w = x;
   const s = w?.entrees.find(e => e.exerciseId === exerciseId).series.filter(x => x.faite)[index];
   return s ? `${s.kg > 0 ? fmtKg(s.kg) + ' kg' : 'PDC'} × ${s.reps}` : null;
 }
@@ -74,7 +74,7 @@ export function cocherTour(w, eis, si, state, now = new Date()) {
   if (lignes.every(ei => w.entrees[ei].series[si].faite)) return lignes.reduce((x, ei) => surSerie(x, ei, si, s => ({ ...s, faite: false })), w);
   if (!lignes.every(ei => w.entrees[ei].series[si].faite || valide(w.entrees[ei].series[si], state, w.entrees[ei]))) return w;
   const suivant = lignes.reduce((x, ei) => surSerie(x, ei, si, s => ({ ...s, faite: true })), w);
-  const duree = Math.max(...eis.map(ei => exDe(state, w.entrees[ei].exerciseId)?.reposSec ?? 90)) + transitionApres(w, eis, si);
+  const duree = Math.max(...lignes.map(ei => exDe(state, w.entrees[ei].exerciseId)?.reposSec ?? 90)) + transitionApres(w, eis, si);
   return { ...suivant, repos: { fin: now.getTime() + duree * 1000, duree, ei: lignes[0], si } };
 }
 
@@ -193,7 +193,7 @@ const item = ({ exerciseId, series, supersetGroupe, transition }) => ({ exercise
 export const programmeDepuisSeance = w =>
   w.entrees.map(e => item({ ...e, series: e.series.filter(s => !s.echauffement).length }));
 
-const meilleur = (series, f) => Math.max(...series.map(f).filter(x => x != null), -Infinity);
+const meilleur = (series, f) => series.reduce((m, s) => { const v = f(s); return v != null && v > m ? v : m; }, -Infinity);
 
 export function terminer(state, now = new Date()) {
   const w = state.enCours;

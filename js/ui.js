@@ -2,11 +2,14 @@
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const FORMAT_NOMBRE = new Intl.NumberFormat('fr-FR'), FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }),
+  FORMAT_DATE_LONGUE = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); // créés une fois (les recréer à chaque appel est lent)
+const dateOu = (f, iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Invalid Date' : f.format(d); };
 export const fmtNum = (n, dec = 1) => n == null || !Number.isFinite(n) ? '—'
-  : (Math.round(n * 10 ** dec) / 10 ** dec).toLocaleString('fr-FR');
+  : FORMAT_NOMBRE.format(Math.round(n * 10 ** dec) / 10 ** dec);
 export const fmtKg = n => n == null ? '' : String(n).replace('.', ',');
-export const fmtDate = iso => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-export const fmtDateLongue = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+export const fmtDate = iso => dateOu(FORMAT_DATE, iso);
+export const fmtDateLongue = iso => dateOu(FORMAT_DATE_LONGUE, iso);
 export function fmtDuree(ms) {
   const min = Math.max(0, Math.round(ms / 60000));
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
@@ -63,6 +66,7 @@ export const confirmer = (message, { titre = 'Confirmer ?', ok = 'Confirmer', da
 export function choisir(message, { titre, choix }) {
   return new Promise(resolve => {
     const v = voile(), pile = choix.length > 2;
+    v.classList.add('haut'); // au-dessus d'une feuille déjà ouverte
     const f = document.createElement('div');
     f.className = 'fenetre'; f.setAttribute('role', 'alertdialog'); f.setAttribute('aria-modal', 'true');
     f.innerHTML = `<h2>${esc(titre)}</h2><p>${esc(message)}</p><div class="actions ${pile ? 'pile' : ''}">

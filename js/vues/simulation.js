@@ -53,6 +53,8 @@ export function ouvrirSimulation(ctx) {
     } else if (onglet) { vue.onglet = onglet.dataset.onglet; vue.ouvert = null; }
     else if (ligne) vue.ouvert = vue.ouvert === ligne.dataset.ouvrir ? null : ligne.dataset.ouvrir;
     else if (e.target.closest('button[data-appliquer]') && vue.coches.size) {
+      if (vue.applique) return; // un double toucher rejouerait les changements sur l'état déjà modifié
+      vue.applique = true;
       const avant = { templates: ctx.state.templates, exercises: ctx.state.exercises };
       ctx.maj(s => ({ ...s, ...simuler(s, r.changements, vue.coches) }));
       fermerFeuille(f);
@@ -141,7 +143,7 @@ function corps(state, r, vue, d) {
     const pour = visible ? `<span class="sim-pour-l"><span class="sim-pour">${esc(court(c.muscle))}</span></span>` : '';
     const trait = !visible || !coche ? '' : c.type === 'series' ? ' on' : ' nv';
     const cl = !c ? ' calme' : !visible ? ' calme' : !coche ? ' off' : '';
-    return `<div class="sim-ligne${cl}"${visible ? ` role="button" tabindex="0" data-ouvrir="${c.id}" aria-expanded="${vue.ouvert === c.id}"` : ''}>
+    return `<div class="sim-ligne${cl}"${visible ? ` role="button" tabindex="0" data-ouvrir="${esc(c.id)}" aria-expanded="${vue.ouvert === c.id}"` : ''}>
         <span class="sim-trait${trait}"></span><span class="sim-ex"><b>${nom}${marque}</b><span class="faint">${detailSeries}</span>${pour}</span>
         ${visible ? interrupteur(c, coche) : ''}</div>${visible && vue.ouvert === c.id ? detail(c, r, vue) : ''}`;
   };
@@ -173,7 +175,7 @@ function corps(state, r, vue, d) {
       ${liensSources(['S4', 'S5', 'S32', 'S33'])}</details>`;
 }
 
-const interrupteur = (c, coche) => `<label class="sim-switch" aria-label="${coche ? 'Retirer' : 'Garder'} : ${esc(c.texte)}"><input type="checkbox" data-ch="${c.id}" ${coche ? 'checked' : ''}><span></span></label>`;
+const interrupteur = (c, coche) => `<label class="sim-switch" aria-label="${coche ? 'Retirer' : 'Garder'} : ${esc(c.texte)}"><input type="checkbox" data-ch="${esc(c.id)}" ${coche ? 'checked' : ''}><span></span></label>`;
 
 function detail(c, r, vue) {
   const gains = Object.entries(c.gain).filter(([, g]) => Math.abs(g) >= 0.05).sort((a, b) => b[1] - a[1]);

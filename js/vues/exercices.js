@@ -175,7 +175,7 @@ function fiche(el, ctx, ex) {
   const c = conseil(ex, sessions), st = stagnation(ex, sessions), p = prediction(sessions);
   const e1 = sessions.map(s => ({ x: Date.parse(s.date), y: Math.max(...s.series.map(r => e1rm(r.eff ?? r.kg, r.reps) ?? -Infinity)) })).filter(q => q.y > -Infinity);
   const derE1 = e1.at(-1)?.y, record = e1.length ? Math.max(...e1.map(q => q.y)) : null;
-  const kgMax = sessions.length ? Math.max(...sessions.flatMap(s => s.series.map(r => r.kg))) : null;
+  const kgMax = sessions.length ? sessions.reduce((m, s) => s.series.reduce((mm, r) => r.kg > mm ? r.kg : mm, m), -Infinity) : null; // reduce : pas de limite d'arguments
   const fin = sessions.length ? Date.parse(sessions.at(-1).date) : 0, J = 864e5;
   // Au-delà de 12 reps le 1RM estimé n'est pas fiable (spec §6.5) : on trace alors la charge de travail.
   const parE1 = ex.repMax <= 12;

@@ -122,6 +122,7 @@ export function stagnation(ex, sessions0) {
   const depuis = sessions.length - 1 - dernier;
   if (depuis < 3) return null;
   const top = kgMax(sessions[sessions.length - 1]), pas = ex.pasMateriel;
+  if (top > 0 && top <= pas) return null; // déjà au plus léger du matériel : pas de « recule à 0 kg »
   // Charge déjà baissée depuis le dernier progrès : décharge en cours, on laisse remonter (pas de décharge en boucle).
   if (top < Math.max(...sessions.slice(dernier, -1).map(kgMax))) return null;
   const kgDecharge = Math.max(0, Math.min(top - pas, Math.round(top * 0.925 / pas) * pas));
@@ -169,7 +170,8 @@ export function volumePrevu(state) {
 
 export function volumeSemaine(state, lundiISO) {
   const v = zero(), E = exDe(state);
-  const fin = new Date(Date.parse(lundiISO) + 7 * JOUR).toISOString();
+  const f = new Date(lundiISO); f.setDate(f.getDate() + 7); // lundi suivant en heure locale (une semaine fait 167 ou 169 h au changement d'heure)
+  const fin = f.toISOString();
   for (const w of state.workouts) {
     if (w.debut < lundiISO || w.debut >= fin) continue;
     for (const e of w.entrees) ajouterVolume(v, E[e.exerciseId], e.series.filter(serieValide).length);
@@ -210,7 +212,7 @@ export function prediction(sessions) {
   const recentes = sessions.filter(s => fin - Date.parse(s.date) <= 56 * JOUR);
   const x = s => (Date.parse(s.date) - fin) / JOUR;
   const avecE = recentes.filter(s => meilleurE1(s) > -Infinity);
-  if (avecE.length >= 4) {
+  if (avecE.length >= 4 && x(avecE[0]) <= -7) { // au moins une semaine d'écart : sinon la pente explose
     const { f, marge } = regression(avecE.map(s => [x(s), meilleurE1(s)]));
     return { type: 'e1rm', parSemaine: f(7) - f(0), maintenant: f(0), s4: f(28), s8: f(56), s12: f(84),
       m4: marge(28), m8: marge(56), m12: marge(84), depuisJours: x(avecE[0]), n: avecE.length, a: f, marge };
@@ -218,7 +220,7 @@ export function prediction(sessions) {
   if (avecE.length) return null;
   const kg = kgMax(sessions[sessions.length - 1]);
   const aKg = recentes.filter(s => s.series.some(r => r.kg === kg));
-  if (aKg.length < 4) return null;
+  if (aKg.length < 4 || x(aKg[0]) > -7) return null;
   const { f, marge } = regression(aKg.map(s => [x(s), Math.max(...s.series.filter(r => r.kg === kg).map(r => r.reps))]));
   return { type: 'reps', kg, parSemaine: f(7) - f(0), s4: f(28), m4: marge(28), n: aKg.length };
 }

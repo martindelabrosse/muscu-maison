@@ -19,7 +19,7 @@ const ONGLETS = [
   ['exercices', 'liste', 'Exercices'], ['analyse', 'graphique', 'Analyse'], ['reglages', 'reglages', 'Réglages'],
 ];
 
-let state, lectureEchouee = false, reel = null, perime = false; // reel : tes vraies données, mises de côté pendant la démo
+let state, lectureEchouee = false, reel = null, perime = false, stockageHS = false; // stockageHS : l'écriture échoue (navigation privée, stockage plein) // reel : tes vraies données, mises de côté pendant la démo
 try { state = chargerEtat(); }
 catch {
   // Données locales illisibles : on ne les écrase pas tant qu'une sauvegarde n'est pas importée.
@@ -28,7 +28,7 @@ catch {
 
 function enregistrer() {
   if (lectureEchouee || reel || perime) return; // la démo n'est jamais enregistrée ; un onglet périmé n'écrase pas l'autre
-  try { sauver(state); } catch (e) { toast(e.message, 'error'); }
+  try { sauver(state); stockageHS = false; } catch (e) { stockageHS = true; toast(e.message, 'error'); }
 }
 
 const vue = document.getElementById('vue');
@@ -51,10 +51,10 @@ export const ctx = {
     synchroniser(state, { demo: !!reel }); // alarme de repos côté serveur (sonne app fermée)
     synchroniserMontre(ctx, { lire: false }); // montre Garmin : envoie la séance si elle a changé
   },
-  remplacerEtat(s) { state = s; lectureEchouee = false; reel = null; enregistrer(); appliquerTheme(); afficher(); },
+  remplacerEtat(s) { state = s; lectureEchouee = false; reel = null; perime = false; enregistrer(); appliquerTheme(); afficher(); },
   get demo() { return !!reel; },
-  lancerDemo() { if (reel) return; reel = state; const demo = genererDemo(); state = { ...demo, settings: { ...state.settings, semaine: demo.settings.semaine } }; /* réglages de l'utilisateur, semaine de la démo */ ctx.aller('#/programmes'); toast('Mode démo : 12 semaines de séances fictives.', 'info'); },
-  quitterDemo() { if (!reel) return; state = reel; reel = null; ctx.aller('#/programmes'); majMinuteur(); toast('Démo quittée : tes données sont revenues.'); },
+  lancerDemo() { if (reel) return; const demo = genererDemo(); reel = state; state = { ...demo, settings: { ...state.settings, semaine: demo.settings.semaine } }; /* réglages de l'utilisateur, semaine de la démo */ ctx.aller('#/programmes'); toast('Mode démo : 12 semaines de séances fictives.', 'info'); },
+  quitterDemo() { if (!reel) return; state = reel; reel = null; appliquerTheme(); ctx.aller('#/programmes'); majMinuteur(); toast('Démo quittée : tes données sont revenues.'); },
   aller(hash) { if (location.hash === hash) afficher(); else location.hash = hash; },
   // Ouvre la séance comme un tiroir qui monte par-dessus la page, puis l'affiche dessous et le tiroir s'efface.
   ouvrirSeance() {
@@ -128,6 +128,7 @@ function afficherEcran() {
     console.error(err);
     vue.innerHTML = '<div class="page-header"><h1 class="page-title">Oups</h1></div><div class="alert alert-danger">Cet écran a rencontré un problème. Tes données ne sont pas effacées. Tu peux importer une sauvegarde depuis les réglages.</div><a class="btn btn-secondary" href="#/reglages">Aller aux réglages</a>';
   }
+  if (stockageHS && !reel) vue.insertAdjacentHTML('afterbegin', '<div class="bandeau-demo" role="alert"><span><b>Rien n’est enregistré</b> · stockage indisponible ou plein (navigation privée ?). Exporte une sauvegarde avant de fermer.</span></div>');
   if (reel) vue.insertAdjacentHTML('afterbegin', `<div class="bandeau-demo" role="status"><span><b>Mode démo</b> · données fictives, rien n’est enregistré.</span>
     <button class="btn btn-secondary btn-sm" data-quitter-demo>Quitter</button></div>`);
   else if (nom !== 'seance' && rappelSauvegarde(state)) vue.insertAdjacentHTML('afterbegin', `<div class="bandeau-demo" role="status">
@@ -186,6 +187,7 @@ function majMinuteur() {
   if (reste <= 0) {
     if (dejaSonne !== w.repos.fin) { dejaSonne = w.repos.fin; bip(SON_FIN); navigator.vibrate?.(200); }
     barre.classList.add('hidden');
+    if (document.visibilityState !== 'visible') return; // un onglet caché n'écrit pas : il bloquerait l'onglet actif
     ctx.maj(s => ({ ...s, enCours: passerRepos(s.enCours) }), { rendre: false });
     document.getElementById('reprise').classList.toggle('hidden', route().nom === 'seance');
     return;
@@ -208,7 +210,7 @@ setInterval(majMinuteur, 250);
 document.addEventListener('visibilitychange', majMinuteur);
 // Demande d'alarme ratée : réessayée au retour du réseau et au retour dans l'app.
 // Deux onglets ouverts : le dernier qui enregistre écraserait l'autre, on prévient.
-window.addEventListener('storage', e => { if (e.key === CLE || e.key === null) { perime = true; toast('Tes données ont changé dans un autre onglet : cet onglet n’enregistre plus rien. Recharge la page.', 'error'); } });
+window.addEventListener('storage', e => { if (e.key === null || (e.key === CLE && e.newValue !== JSON.stringify(state))) { perime = true; toast('Tes données ont changé dans un autre onglet : cet onglet n’enregistre plus rien. Recharge la page.', 'error'); } });
 window.addEventListener('online', () => synchroniser(state, { demo: !!reel }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchroniser(state, { demo: !!reel }); });
 // Montre Garmin : séries validées au poignet récupérées au retour dans l'app, puis toutes les 5 s tant qu'elle est à l'écran.
@@ -220,7 +222,7 @@ setInterval(() => { if (document.visibilityState === 'visible' && (state.enCours
 document.getElementById('onglets').innerHTML = ONGLETS.map(([nom, ic, libelle]) =>
   `<a href="#/${nom}" data-nom="${nom}">${icon(ic)}<span>${esc(libelle)}</span></a>`).join('');
 document.getElementById('reprise').querySelector('button').onclick = () => ctx.ouvrirSeance();
-window.addEventListener('hashchange', afficher);
+window.addEventListener('hashchange', () => { document.querySelectorAll('.feuille').forEach(fermerFeuille); afficher(); }); // une fenêtre ouverte ne reste pas sur un écran obsolète
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false }); // filet de sécurité anti-zoom iOS
 // Toucher un champ chiffré (poids, reps…) sélectionne sa valeur : on retape directement. Différé, sinon iOS replace le curseur après le toucher.
 document.addEventListener('focusin', e => {
@@ -251,6 +253,6 @@ demanderPersistance();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // Nouvelle version installée : on recharge une fois pour l'utiliser (l'état est déjà enregistré à chaque saisie).
   const avaitUneVersion = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avaitUneVersion) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avaitUneVersion && !stockageHS) location.reload(); }); // pas de rechargement si rien n'est enregistré
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* hors ligne indisponible, l'app marche quand même */ });
 }

@@ -69,8 +69,9 @@ export function assainir(s) {
     musclesSecondaires: (Array.isArray(e.musclesSecondaires) ? e.musclesSecondaires : []).filter(m => MUSCLES.includes(m)),
     sources: (Array.isArray(e.sources) ? e.sources : []).map(txt).filter(k => a(SOURCES, k)), parMain: !!e.parMain, archive: !!e.archive,
     repMin: Math.round(borne(e.repMin, 1, 200, 8)), repMax: Math.max(Math.round(borne(e.repMin, 1, 200, 8)), Math.round(borne(e.repMax, 1, 200, 12))), series: Math.round(borne(e.series, 1, 20, 3)), reposSec: borne(e.reposSec, 0, 3600, 90),
-    pasMateriel: borne(e.pasMateriel, 0.1, 100, 2), increment: num(e.increment) > 0 ? num(e.increment) : null, corps: borne(e.corps, 0, 1, 0) });
-  const exercises = objs(s.exercises, 2000).map(exercice), ids = new Set(exercises.map(e => e.id));
+    pasMateriel: borne(e.pasMateriel, 0.1, 20, 2), increment: num(e.increment) > 0 ? Math.min(20, num(e.increment)) : null, corps: borne(e.corps, 0, 1, 0) });
+  const uniques = l => { const vus = new Set(); return l.filter(x => x.id !== '' && !vus.has(x.id) && vus.add(x.id)); }; // ni id vide ni doublon : sinon des données se mélangent
+  const exercises = uniques(objs(s.exercises, 2000).map(exercice)), ids = new Set(exercises.map(e => e.id));
   const programme = t => ({ ...t, id: txt(t.id), nom: txt(t.nom), items: objs(t.items, 100).map(i => ({ ...i, exerciseId: txt(i.exerciseId),
     series: borne(i.series, 1, 20, 3), supersetGroupe: i.supersetGroupe == null ? null : txt(i.supersetGroupe),
     transition: i.transition == null ? undefined : borne(i.transition, 0, 3600, 0) })).filter(i => ids.has(i.exerciseId)) });
@@ -84,7 +85,7 @@ export function assainir(s) {
     dureeMax: borne(st.dureeMax, 30, 180, null), poidsCorps: borne(st.poidsCorps, 20, 300, null),
     halteresMax: borne(st.halteresMax, 1, 200, null), halteresMaxUn: borne(st.halteresMaxUn, 1, 200, null), elastiqueMax: borne(st.elastiqueMax, 1, 200, null),
     derniereSauvegarde: date(st.derniereSauvegarde), rappelReporte: date(st.rappelReporte) };
-  return { ...s, settings, exercises, templates: objs(s.templates, 200).map(programme), workouts: objs(s.workouts, 20000).map(w => seance(w)),
+  return { version: s.version, settings, exercises, templates: uniques(objs(s.templates, 200).map(programme)), workouts: objs(s.workouts, 20000).map(w => seance(w)),
     sautees: objs(s.sautees, 1000).map(x => ({ id: txt(x.id), templateId: txt(x.templateId), date: date(x.date) })).filter(x => x.date),
     enCours: isObj(s.enCours) ? seance(s.enCours, ids) : null };
 }
@@ -95,7 +96,6 @@ function notesAJour(s0) {
   const nouveaux = EXERCICES_INITIAUX.filter(e => (e.catalogue ?? 1) > vu && !ids.has(e.id));
   const r = { ...s, settings: { ...s.settings, catalogue: CATALOGUE },
     exercises: [...s.exercises.map(e => a(SEED, e.id) ? { ...e, ...corrections(SEED[e.id], vu), note: SEED[e.id].note, sources: SEED[e.id].sources } : e), ...structuredClone(nouveaux)] };
-  if (JSON.stringify(r).length > 6e6) throw new Error('Les données sont trop volumineuses pour être enregistrées.');
   return r;
 }
 
@@ -128,7 +128,9 @@ export function importerJSON(text) {
   if (typeof text !== 'string' || text.length > 2e7) throw new Error('Fichier de sauvegarde trop gros ou invalide.');
   try { s = JSON.parse(text); if (tropProfond(s)) s = null; } catch { s = null; } // refuse aussi les fichiers imbriqués à l'excès
   if (!valide(s)) throw new Error('Fichier de sauvegarde invalide.');
-  return notesAJour(s);
+  const r = notesAJour(s);
+  if (JSON.stringify(r).length > 6e6) throw new Error('Fichier de sauvegarde trop volumineux (6 Mo au plus).'); // seulement à l'import : une sauvegarde faite par l'appli doit toujours se recharger
+  return r;
 }
 
 // Un exercice déjà utilisé (historique, programme ou séance en cours) est archivé, pas effacé.
