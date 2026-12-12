@@ -223,6 +223,7 @@ function fiche(el, ctx, ex) {
     if (a === 'ok') {
       const v = lire(form);
       if (!v.nom) return champErreur(form.querySelector('#f-nom'), 'Donne un nom à l’exercice.');
+      if (![v.repMin, v.repMax, v.series].every(Number.isInteger)) return champErreur(form.querySelector('#f-min'), 'Reps et séries : nombres entiers.');
       if (!(v.repMin > 0 && v.repMax >= v.repMin && v.repMax <= 200)) return champErreur(form.querySelector('#f-max'), 'Reps max : entre reps min et 200.');
       if (!(v.series >= 1 && v.series <= 20)) return champErreur(form.querySelector('#f-series'), 'Entre 1 et 20 séries.');
       if (v.reposSec == null) return champErreur(form.querySelector('#f-repos'), 'Indique un temps de repos.');

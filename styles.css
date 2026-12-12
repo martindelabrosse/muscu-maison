@@ -13,7 +13,7 @@
   --pos: #30B460; --pos-bg: #0E1F14; --pos-ink: #5FD38A;
   --warn: #F59E0B; --warn-bg: #221808; --warn-ink: #F5B65A;
   --neg: #E5566F; --neg-bg: #2C1A1C; --neg-ink: #F07A7A;
-  --scrim: rgba(0, 0, 0, .7); --tip: #F5F5F5; --tip-ink: #000000;
+  --scrim: rgba(0, 0, 0, .7); --tip: #F5F5F5; --tip-ink: #000000; --sur-couleur: #FFFFFF;
   --float: #1F1F1F; --float-ink: #FFFFFF; --barre: #0A0A0A; --seg-on: #333333;
   --dv-1: #E5252B; --dv-2: #FF8A3D; --dv-3: #F2F2F2; --dv-4: #9B1C20; --dv-5: #FF5A5F; --dv-6: #8A8A8A;
   --pop: 0 16px 40px rgba(0, 0, 0, .6);

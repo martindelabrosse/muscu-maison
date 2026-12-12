@@ -65,7 +65,7 @@ export function barres(points, { cible = null, titre = 'Barres', troncons = fals
   const l = Math.max(3, Math.min(14, (L - G - D) / points.length * 0.5));
   const rect = (p, haut, bas) => `<rect class="barre" x="${(e.x(p.x) - l / 2).toFixed(1)}" y="${haut.toFixed(1)}" width="${l.toFixed(1)}" height="${(bas - haut).toFixed(1)}" rx="2"/>`;
   const rects = troncons
-    ? points.flatMap(p => Array.from({ length: p.y }, (_, k) => rect(p, e.y(k + 1) + 1, e.y(k) - 1)))
+    ? points.flatMap(p => Array.from({ length: Math.min(50, p.y) }, (_, k) => rect(p, e.y(k + 1) + 1, e.y(k) - 1)))
     : points.map(p => rect(p, e.y(p.y), e.y(e.y0)));
   return svg(titre, `${axes(e)}
     ${rects.join('')}

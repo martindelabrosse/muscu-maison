@@ -19,7 +19,7 @@ const ONGLETS = [
   ['exercices', 'liste', 'Exercices'], ['analyse', 'graphique', 'Analyse'], ['reglages', 'reglages', 'Réglages'],
 ];
 
-let state, lectureEchouee = false, reel = null; // reel : tes vraies données, mises de côté pendant la démo
+let state, lectureEchouee = false, reel = null, perime = false; // reel : tes vraies données, mises de côté pendant la démo
 try { state = chargerEtat(); }
 catch {
   // Données locales illisibles : on ne les écrase pas tant qu'une sauvegarde n'est pas importée.
@@ -27,7 +27,7 @@ catch {
 }
 
 function enregistrer() {
-  if (lectureEchouee || reel) return; // la démo n'est jamais enregistrée
+  if (lectureEchouee || reel || perime) return; // la démo n'est jamais enregistrée ; un onglet périmé n'écrase pas l'autre
   try { sauver(state); } catch (e) { toast(e.message, 'error'); }
 }
 
@@ -54,7 +54,7 @@ export const ctx = {
   remplacerEtat(s) { state = s; lectureEchouee = false; reel = null; enregistrer(); appliquerTheme(); afficher(); },
   get demo() { return !!reel; },
   lancerDemo() { if (reel) return; reel = state; const demo = genererDemo(); state = { ...demo, settings: { ...state.settings, semaine: demo.settings.semaine } }; /* réglages de l'utilisateur, semaine de la démo */ ctx.aller('#/programmes'); toast('Mode démo : 12 semaines de séances fictives.', 'info'); },
-  quitterDemo() { state = reel; reel = null; ctx.aller('#/programmes'); majMinuteur(); toast('Démo quittée : tes données sont revenues.'); },
+  quitterDemo() { if (!reel) return; state = reel; reel = null; ctx.aller('#/programmes'); majMinuteur(); toast('Démo quittée : tes données sont revenues.'); },
   aller(hash) { if (location.hash === hash) afficher(); else location.hash = hash; },
   // Ouvre la séance comme un tiroir qui monte par-dessus la page, puis l'affiche dessous et le tiroir s'efface.
   ouvrirSeance() {
@@ -106,6 +106,14 @@ function ecranDonneesIllisibles() {
 }
 
 function afficher() {
+  try { afficherEcran(); }
+  catch (err) { // dernier filet : même si la préparation de l'écran plante, l'appli reste utilisable
+    console.error(err);
+    vue.innerHTML = '<div class="page-header"><h1 class="page-title">Oups</h1></div><div class="alert alert-danger">Cet écran a rencontré un problème. Tes données ne sont pas effacées. Tu peux importer une sauvegarde depuis les réglages.</div><a class="btn btn-secondary" href="#/reglages">Aller aux réglages</a>';
+  }
+}
+
+function afficherEcran() {
   if (lectureEchouee) return ecranDonneesIllisibles();
   vue.onclick = vue.onchange = vue.onpointerdown = vue.onpointermove = vue.onpointerup = vue.onpointercancel = null;
   let { nom, params } = route();
@@ -200,7 +208,7 @@ setInterval(majMinuteur, 250);
 document.addEventListener('visibilitychange', majMinuteur);
 // Demande d'alarme ratée : réessayée au retour du réseau et au retour dans l'app.
 // Deux onglets ouverts : le dernier qui enregistre écraserait l'autre, on prévient.
-window.addEventListener('storage', e => { if (e.key === CLE) toast('Tes données ont changé dans un autre onglet. Recharge la page pour ne rien écraser.', 'error'); });
+window.addEventListener('storage', e => { if (e.key === CLE || e.key === null) { perime = true; toast('Tes données ont changé dans un autre onglet : cet onglet n’enregistre plus rien. Recharge la page.', 'error'); } });
 window.addEventListener('online', () => synchroniser(state, { demo: !!reel }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchroniser(state, { demo: !!reel }); });
 // Montre Garmin : séries validées au poignet récupérées au retour dans l'app, puis toutes les 5 s tant qu'elle est à l'écran.

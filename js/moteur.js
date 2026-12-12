@@ -23,13 +23,27 @@ const serieValide = s => s.faite && !s.echauffement && s.kg != null && s.kg >= 0
 
 // Séances d'un exercice, de la plus ancienne à la plus récente, avec seulement les séries de travail faites.
 // eff = charge réellement soulevée : lest + part du poids du corps (ex.corps × poids de corps). Sert aux 1RM, records et courbes.
+// Index « exercice → séances », construit en un seul passage sur l'historique (au lieu d'un balayage par exercice : lent avec
+// beaucoup d'exercices et de séances). Mis en cache tant que le tableau des séances est le même (l'état n'est jamais modifié sur place).
+const indexParExercice = new WeakMap();
+function indexDe(workouts) {
+  let m = indexParExercice.get(workouts);
+  if (m) return m;
+  m = new Map();
+  for (const w of workouts) for (const e of w.entrees) {
+    const series = e.series.filter(serieValide).map(({ kg, reps, degressive }) => degressive ? { kg, reps, degressive } : { kg, reps });
+    if (!series.length) continue;
+    if (!m.has(e.exerciseId)) m.set(e.exerciseId, []);
+    m.get(e.exerciseId).push({ date: w.debut, series });
+  }
+  for (const l of m.values()) l.sort((a, b) => a.date.localeCompare(b.date));
+  indexParExercice.set(workouts, m);
+  return m;
+}
 export function sessionsDe(state, exerciseId) {
   const part = (state.exercises.find(e => e.id === exerciseId)?.corps ?? 0) * MAISON.poidsCorps;
-  return state.workouts
-    .flatMap(w => w.entrees.filter(e => e.exerciseId === exerciseId)
-      .map(e => ({ date: w.debut, series: e.series.filter(serieValide).map(({ kg, reps, degressive }) => degressive ? { kg, reps, eff: kg + part, degressive } : { kg, reps, eff: kg + part }) })))
-    .filter(s => s.series.length)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return (indexDe(state.workouts).get(exerciseId) ?? []).map(s => ({ date: s.date,
+    series: s.series.map(x => x.degressive ? { kg: x.kg, reps: x.reps, eff: x.kg + part, degressive: x.degressive } : { kg: x.kg, reps: x.reps, eff: x.kg + part }) }));
 }
 
 const SAUT_MAX = 0.10; // au-delà, on étend la fourchette avant d'augmenter (spec §6.2 point 3)

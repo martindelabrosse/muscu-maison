@@ -43,13 +43,15 @@ function detail(ctx, w) {
       <table class="series"><thead><tr><th>Série</th><th>kg</th><th>Reps</th>${avecFc ? '<th>FC</th>' : ''}</tr></thead><tbody>
       ${e.series.map((s, si) => `<tr><td class="n">${s.echauffement ? 'É' : si + 1}</td>
         <td><input data-ei="${ei}" data-si="${si}" data-champ="kg" inputmode="decimal" value="${fmtKg(s.kg)}" aria-label="Charge"></td>
-        <td><input data-ei="${ei}" data-si="${si}" data-champ="reps" inputmode="numeric" value="${s.reps}" aria-label="Répétitions"></td>${avecFc ? `<td class="num faint">${fc(s.montre)}</td>` : ''}</tr>${s.degressive?.reps ? `<tr><td></td><td colspan="${avecFc ? 3 : 2}" class="faint" style="text-align:left;font-size:13px">↳ Dégressive : +${s.degressive.reps} reps${s.degressive.kgFin != null ? ` jusqu’à ${fmtKg(s.degressive.kgFin)} kg` : ''}</td></tr>` : ''}`).join('')}
+        <td><input data-ei="${ei}" data-si="${si}" data-champ="reps" inputmode="numeric" value="${s.reps ?? ''}" aria-label="Répétitions"></td>${avecFc ? `<td class="num faint">${fc(s.montre)}</td>` : ''}</tr>${s.degressive?.reps ? `<tr><td></td><td colspan="${avecFc ? 3 : 2}" class="faint" style="text-align:left;font-size:13px">↳ Dégressive : +${s.degressive.reps} reps${s.degressive.kgFin != null ? ` jusqu’à ${fmtKg(s.degressive.kgFin)} kg` : ''}</td></tr>` : ''}`).join('')}
       </tbody></table></div>`; }).join(''),
     pied: '<button class="btn btn-danger" data-p="suppr">Supprimer</button><button class="btn btn-primary" data-p="ok">Enregistrer</button>',
   });
   f.querySelector('.feuille-pied').addEventListener('click', async ev => {
     const p = ev.target.closest('[data-p]')?.dataset.p;
     if (p === 'ok') {
+      const faux = [...f.querySelectorAll('input[data-champ]')].find(i => i.value.trim() !== '' && lireNombre(i.value) == null);
+      if (faux) { faux.focus(); return toast('Une valeur n’est pas valide (chiffres seulement, 1000 au plus). Rien n’a été modifié.', 'error'); }
       const valeurs = [...f.querySelectorAll('input[data-champ]')].map(i => ({ ei: +i.dataset.ei, si: +i.dataset.si, champ: i.dataset.champ, valeur: lireNombre(i.value) }));
       ctx.maj(s => {
         const actuel = s.workouts.find(x => x.id === w.id);

@@ -122,15 +122,16 @@ function appliquer(t) {
 // Aussi appelée par le bandeau de rappel (app.js).
 export async function sauvegarder(ctx) {
   if (ctx.demo) return toast('Mode démo : quitte la démo avant d’exporter, pour ne pas sauvegarder des données fictives.', 'error');
-  if (!await telecharger(`muscu-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, exporterJSON(ctx.state))) return;
+  if (!await telecharger(`muscu-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, exporterJSON({ ...ctx.state, settings: { ...ctx.state.settings, derniereSauvegarde: new Date().toISOString(), rappelReporte: null } }))) return;
   ctx.maj(s => ({ ...s, settings: { ...s.settings, derniereSauvegarde: new Date().toISOString(), rappelReporte: null } }));
   toast('Sauvegarde exportée. Garde le fichier dans Fichiers ou iCloud Drive.');
 }
 
 async function importerSauvegarde(ctx, texte) {
+  if (ctx.demo) return toast('Mode démo : quitte la démo avant d’importer, sinon tes vraies données seraient remplacées.', 'error');
   let s;
   try { s = importerJSON(texte); } catch (e) { return toast(e.message, 'error'); }
-  if (!await confirmer(`Toutes tes données actuelles seront remplacées par cette sauvegarde (${s.workouts.length} séances). Exporte d’abord une sauvegarde si besoin.`,
+  if (!await confirmer(`Toutes tes données actuelles${ctx.state.enCours ? ' et ta séance en cours' : ''} seront remplacées par cette sauvegarde (${s.workouts.length} séances). Exporte d’abord une sauvegarde si besoin.`,
     { titre: 'Remplacer toutes les données ?', ok: 'Remplacer', danger: true })) return;
   ctx.remplacerEtat(s);
   toast('Sauvegarde importée.');

@@ -16,6 +16,18 @@ export function etatInitial() {
   });
 }
 
+// Imbrication maximale d'un fichier (parcours sans récursion) : un champ inconnu enfoui sur des milliers de niveaux ferait
+// planter la copie (structuredClone) ou l'enregistrement.
+const tropProfond = (racine, max = 64) => {
+  const pile = [[racine, 1]];
+  while (pile.length) {
+    const [o, n] = pile.pop();
+    if (o === null || typeof o !== 'object') continue;
+    if (n > max) return true;
+    for (const v of Object.values(o)) if (v !== null && typeof v === 'object') pile.push([v, n + 1]);
+  }
+  return false;
+};
 const valide = s => s && s.version === 1 && ['exercises', 'templates', 'workouts'].every(k => Array.isArray(s[k])) && s.settings && typeof s.settings === 'object' && !Array.isArray(s.settings);
 
 // Notes et sources des exercices de départ : toujours celles du code (elles ne se modifient pas dans l'app),
@@ -29,12 +41,12 @@ const corrections = (seed, vu) => (seed.corrige ?? 0) > vu
 // Données lues (stockage ou sauvegarde importée) : chiffres et listes de choix remis au bon type, pour qu'un fichier piégé
 // ne puisse pas glisser du code dans les écrans (qui écrivent ces valeurs dans le HTML).
 const num = (v, d = null) => v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : d;
-const txt = v => String(v ?? '');
+const txt = v => typeof v === 'string' ? v.slice(0, 2000) : typeof v === 'number' ? String(v) : ''; // jamais d'objet : String({toString:1}) plante
 const borne = (v, min, max, d) => { const n = num(v); return n === null ? d : Math.min(max, Math.max(min, n)); };
 const a = (o, k) => Object.hasOwn(o, k); // pas d'héritage : « constructor » ou « toString » ne sont pas des types
 const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
-const objs = (v, max) => (Array.isArray(v) ? v : []).filter(isObj).slice(0, max); // seulement des objets, en nombre limité
-const date = v => typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : undefined;
+const objs = (v, max) => (Array.isArray(v) ? v : []).filter(isObj).slice(-max); // seulement des objets, les plus récents si trop nombreux
+const date = v => typeof v === 'string' && Date.parse(v) >= 0 && Date.parse(v) < 4.1e12 ? v : undefined; // 1970 à 2100
 export function assainir(s) {
   const serie = x => ({ ...x, kg: borne(x.kg, 0, 2000, null), reps: borne(x.reps, 0, 1000, null), rir: borne(x.rir, 0, 20, null),
     faite: !!x.faite, echauffement: !!x.echauffement, eff: undefined, montre: undefined,
@@ -56,7 +68,7 @@ export function assainir(s) {
     musclePrincipal: MUSCLES.includes(e.musclePrincipal) ? e.musclePrincipal : 'pectoraux',
     musclesSecondaires: (Array.isArray(e.musclesSecondaires) ? e.musclesSecondaires : []).filter(m => MUSCLES.includes(m)),
     sources: (Array.isArray(e.sources) ? e.sources : []).map(txt).filter(k => a(SOURCES, k)), parMain: !!e.parMain, archive: !!e.archive,
-    repMin: borne(e.repMin, 1, 200, 8), repMax: borne(e.repMax, 1, 200, 12), series: borne(e.series, 1, 20, 3), reposSec: borne(e.reposSec, 0, 3600, 90),
+    repMin: Math.round(borne(e.repMin, 1, 200, 8)), repMax: Math.max(Math.round(borne(e.repMin, 1, 200, 8)), Math.round(borne(e.repMax, 1, 200, 12))), series: Math.round(borne(e.series, 1, 20, 3)), reposSec: borne(e.reposSec, 0, 3600, 90),
     pasMateriel: borne(e.pasMateriel, 0.1, 100, 2), increment: num(e.increment) > 0 ? num(e.increment) : null, corps: borne(e.corps, 0, 1, 0) });
   const exercises = objs(s.exercises, 2000).map(exercice), ids = new Set(exercises.map(e => e.id));
   const programme = t => ({ ...t, id: txt(t.id), nom: txt(t.nom), items: objs(t.items, 100).map(i => ({ ...i, exerciseId: txt(i.exerciseId),
@@ -81,21 +93,23 @@ function notesAJour(s0) {
   const s = assainir(s0);
   const vu = s.settings.catalogue ?? 1, ids = new Set(s.exercises.map(e => e.id));
   const nouveaux = EXERCICES_INITIAUX.filter(e => (e.catalogue ?? 1) > vu && !ids.has(e.id));
-  return { ...s, settings: { ...s.settings, catalogue: CATALOGUE },
+  const r = { ...s, settings: { ...s.settings, catalogue: CATALOGUE },
     exercises: [...s.exercises.map(e => a(SEED, e.id) ? { ...e, ...corrections(SEED[e.id], vu), note: SEED[e.id].note, sources: SEED[e.id].sources } : e), ...structuredClone(nouveaux)] };
+  if (JSON.stringify(r).length > 6e6) throw new Error('Les données sont trop volumineuses pour être enregistrées.');
+  return r;
 }
 
-export function chargerEtat(storage = globalThis.localStorage) {
+export function chargerEtat(storage) {
   let brut = null;
-  try { brut = storage.getItem(CLE); } catch { /* stockage indisponible : on repart de l'état initial */ }
+  try { brut = (storage ?? globalThis.localStorage).getItem(CLE); } catch { /* stockage indisponible : on repart de l'état initial */ }
   if (!brut) return etatInitial();
   const s = JSON.parse(brut);
-  if (!valide(s)) throw new Error('Données locales illisibles.');
+  if (!valide(s) || tropProfond(s)) throw new Error('Données locales illisibles.');
   return notesAJour(s);
 }
 
-export function sauver(state, storage = globalThis.localStorage) {
-  try { storage.setItem(CLE, JSON.stringify(state)); }
+export function sauver(state, storage) {
+  try { (storage ?? globalThis.localStorage).setItem(CLE, JSON.stringify(state)); }
   catch { throw new Error('Stockage plein ou indisponible.'); }
 }
 
@@ -111,7 +125,8 @@ export function rappelSauvegarde(state, now = Date.now()) {
 
 export function importerJSON(text) {
   let s;
-  try { s = JSON.parse(text); } catch { s = null; }
+  if (typeof text !== 'string' || text.length > 2e7) throw new Error('Fichier de sauvegarde trop gros ou invalide.');
+  try { s = JSON.parse(text); if (tropProfond(s)) s = null; } catch { s = null; } // refuse aussi les fichiers imbriqués à l'excès
   if (!valide(s)) throw new Error('Fichier de sauvegarde invalide.');
   return notesAJour(s);
 }

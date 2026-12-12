@@ -160,7 +160,7 @@ export function supprimerExerciceSeance(w, ei) {
 
 export function deplacerExercice(w, ei, delta) {
   const j = ei + delta;
-  if (j < 0 || j >= w.entrees.length) return w;
+  if (!w.entrees[ei] || j < 0 || j >= w.entrees.length) return w;
   const entrees = [...w.entrees];
   [entrees[ei], entrees[j]] = [entrees[j], entrees[ei]];
   const r = w.repos; // le repos suit son exercice
@@ -173,7 +173,7 @@ export const resteRepos = (w, now = new Date()) => !w.repos ? 0
   : Math.max(0, Math.ceil((w.repos.pause ?? w.repos.fin - now.getTime()) / 1000));
 export const ajusterRepos = (w, delta) => !w.repos ? w : { ...w, repos: { ...w.repos, duree: w.repos.duree + delta,
   ...(w.repos.pause != null ? { pause: Math.max(0, w.repos.pause + delta * 1000) } : { fin: w.repos.fin + delta * 1000 }) } };
-export const passerRepos = w => ({ ...w, repos: null });
+export const passerRepos = w => w && { ...w, repos: null };
 // Repos lancé à la main depuis le minuteur (sans série cochée : pas de barre entre les séries).
 export const lancerRepos = (w, duree, now = new Date()) => ({ ...w, repos: { fin: now.getTime() + duree * 1000, duree, ei: null, si: null } });
 export const pauserRepos = (w, now = new Date()) => !w.repos || w.repos.pause != null ? w
