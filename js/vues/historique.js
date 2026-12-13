@@ -23,7 +23,7 @@ export function render(el, ctx) {
     ${ws.length ? `<section class="card" style="padding:4px 8px"><ul class="liste">${ws.map(({ w, a }) => {
       if (a) return `<li class="absence"><span><b>${esc(nomDe(a.templateId))}</b> · ${a.type === 'sautee' ? 'sautée' : 'ratée'}</span><span>${esc(fmtDateLongue(a.date))}</span></li>`;
       const s = travail(w);
-      return `<li><a class="liste-ligne" href="javascript:void 0" data-id="${esc(w.id)}">
+      return `<li><a class="liste-ligne" href="#" data-id="${esc(w.id)}">
         <div style="min-width:0"><b>${esc(w.nom)}</b><div class="faint">${esc(fmtDateLongue(w.debut))}</div></div>
         <div class="num faint" style="flex:none">${s.length} séries · ${fmtNum(s.reduce((t, x) => t + tonnage(x), 0), 0)} kg<br>${w.fin && w.fin !== w.debut ? fmtDuree(Date.parse(w.fin) - Date.parse(w.debut)) : ''}</div>
         ${icon('chevron', 'icone chevron')}</a></li>`;
