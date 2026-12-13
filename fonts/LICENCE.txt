@@ -1,0 +1,2 @@
+Police Geist (Vercel), licence SIL Open Font License 1.1 : https://openfontlicense.org/
+Fichiers récupérés depuis Google Fonts (sous-ensembles latin et latin-ext, police variable, poids 400 à 700).

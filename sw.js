@@ -1,7 +1,7 @@
-// Hors ligne : tout le code de l'app est pré-caché ; les polices Google sont mises en cache au premier chargement.
-const VERSION = 'muscu-maison-v14';
+// Hors ligne : tout le code et la police de l'app sont pré-cachés.
+const VERSION = 'muscu-maison-v15';
 const FICHIERS = [
-  './', 'index.html', 'installer.html', 'styles.css', 'manifest.webmanifest',
+  './', 'index.html', 'installer.html', 'styles.css', 'fonts/geist-latin.woff2', 'fonts/geist-latin-ext.woff2', 'manifest.webmanifest',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png',
   'js/app.js', 'js/qrcode.js', 'js/installer.js', 'js/installer-debut.js', 'js/store.js', 'js/seed.js', 'js/profils.js', 'js/moteur.js', 'js/seance.js', 'js/strong-import.js',
   'js/ui.js', 'js/graph.js', 'js/demo.js', 'js/alarme.js', 'js/montre.js', 'js/bibliotheque.js', 'js/ajustement.js', 'js/semaine.js',
@@ -41,9 +41,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const police = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-  if (url.origin !== location.origin && !police) return;
-  e.respondWith(caches.open(VERSION).then(c => c.match(req, { ignoreSearch: !police })).then(enCache => enCache || fetch(req).then(rep => {
+  if (url.origin !== location.origin) return;
+  e.respondWith(caches.open(VERSION).then(c => c.match(req, { ignoreSearch: true })).then(enCache => enCache || fetch(req).then(rep => {
     if (rep.ok || rep.type === 'opaque') {
       const copie = rep.clone();
       caches.open(VERSION).then(c => c.put(req, copie));
