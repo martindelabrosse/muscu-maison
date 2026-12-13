@@ -2,7 +2,7 @@
 import { EXERCICES_INITIAUX, PROGRAMMES_INITIAUX, CATALOGUE, SOURCES } from './seed.js';
 import { PROFILS, MATERIELS, MUSCLES } from './profils.js';
 
-export const CLE = 'muscu-maison:v1'; // clé à part : jamais mélangée avec les données de l'appli de Jules
+export const CLE = 'muscu-maison:v1';
 
 export function etatInitial() {
   return structuredClone({

@@ -30,7 +30,6 @@ export const MATERIELS = {
 
 // Réglages du matériel de la maison, recopiés depuis state.settings à chaque affichage (app.js) :
 // poids du corps (pour les analyses des exercices au poids du corps) et charge max d'un haltère (deux haltères / un seul).
-// Haltères de Martin : 2 barres de 2 kg + 4 disques de 2 kg + 8 disques de 1 kg = 16 kg de disques.
 // Deux haltères (charge par main) : 2 + 8 = 10 kg chacun ; un seul haltère avec tous les disques : 2 + 16 = 18 kg.
 export const MAISON = { poidsCorps: 70, halteresMax: 10, halteresMaxUn: 18, elastiqueMax: 25 }; // élastique : 25 kg
 export function appliquerReglagesMaison(settings = {}) {

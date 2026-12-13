@@ -1,5 +1,5 @@
 // « Analyser mes séances » : simulation de changements de programme pour atteindre les cibles de séries
-// (docs/superpowers/specs/2026-11-16-ajustement-programme-design.md). Fonctions pures : rien ne modifie l'état.
+// Fonctions pures : rien ne modifie l'état.
 import { MUSCLES, NOM_MUSCLE, PROFILS } from './profils.js';
 import { volumePrevu, volumeSemaine, ciblesVolume, alerteEpaules, lundis, VOLUME_MAX } from './moteur.js';
 import { occurrences } from './semaine.js';

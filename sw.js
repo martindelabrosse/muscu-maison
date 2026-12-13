@@ -1,5 +1,5 @@
 // Hors ligne : tout le code et la police de l'app sont pré-cachés.
-const VERSION = 'muscu-maison-v15';
+const VERSION = 'muscu-maison-v16';
 const FICHIERS = [
   './', 'index.html', 'installer.html', 'styles.css', 'fonts/geist-latin.woff2', 'fonts/geist-latin-ext.woff2', 'manifest.webmanifest',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png',

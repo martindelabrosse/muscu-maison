@@ -1,4 +1,4 @@
-// Feuille « Ton analyse » : simulation lancée à la demande, présentée par séance (maquette B v2, choisie par Jules).
+// Feuille « Ton analyse » : simulation lancée à la demande, présentée par séance.
 // Rien ne change tant qu'on n'appuie pas sur Appliquer.
 import { analyser, simuler, dependants, requis, gainPoints, dureeCalculee, facteur } from '../ajustement.js';
 import { volumePrevu } from '../moteur.js';

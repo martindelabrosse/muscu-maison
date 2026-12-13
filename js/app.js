@@ -78,7 +78,7 @@ function appliquerTheme() {
   else delete document.documentElement.dataset.theme;
 }
 
-// Données locales illisibles : écran bloquant tant que Jules n'a pas choisi (rien n'est écrasé avant).
+// Données locales illisibles : écran bloquant tant que l'utilisateur n'a pas choisi (rien n'est écrasé avant).
 function ecranDonneesIllisibles() {
   vue.dataset.vue = 'illisible';
   vue.innerHTML = `<div class="page-header"><h1 class="page-title">Données illisibles</h1></div>

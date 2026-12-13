@@ -1,5 +1,4 @@
 // Exercices et programmes pour s'entraîner à la maison : poids du corps, haltères, barre de traction, élastiques.
-// Adapté de l'app Muscu de Jules (salle) : même moteur, catalogue et conseils pensés pour la maison.
 import { defautsProfil, MATERIELS } from './profils.js';
 
 // extra : repMin/repMax/rirCible propres à l'exercice, corps = part du poids du corps soulevée (repère, sert aux analyses),
